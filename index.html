@@ -1,1 +1,1416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>School Movie Committee — Official Weekly Voting Portal</title>
+  <style>
+    :root {
+      --navy: #0f172a;
+      --navy-light: #1e293b;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --gold: #f5c518;
+      --tomato: #fa320a;
+      --green: #16a34a;
+      --danger: #dc2626;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --radius: 12px;
+      --shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+    }
 
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    /* Official Header */
+    header {
+      background: var(--navy);
+      color: #fff;
+      padding: 16px 24px;
+      border-bottom: 3px solid var(--gold);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+    .header-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-badge {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #1e40af);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 800;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .brand h1 { font-size: 1.15rem; letter-spacing: 0.2px; }
+    .brand p { font-size: 0.78rem; color: #cbd5e1; }
+
+    /* Temporary Role Switcher (Replace with School Login Later) */
+    .auth-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .role-pill {
+      display: flex;
+      background: var(--navy-light);
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid #334155;
+    }
+    .role-pill button {
+      border: none;
+      background: transparent;
+      color: #cbd5e1;
+      padding: 6px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 600;
+      transition: all 0.2s;
+    }
+    .role-pill button.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    .user-chip {
+      font-size: 0.8rem;
+      background: rgba(255,255,255,0.1);
+      padding: 6px 12px;
+      border-radius: 8px;
+      color: #e2e8f0;
+    }
+
+    /* Main Container */
+    main {
+      max-width: 1440px;
+      margin: 24px auto;
+      padding: 0 20px 48px;
+    }
+
+    /* Banner */
+    .week-banner {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 22px;
+      margin-bottom: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow);
+    }
+    .week-banner h2 { font-size: 1.35rem; }
+    .week-banner .sub { font-size: 0.88rem; color: var(--muted); }
+    .status-badge {
+      background: #dcfce7;
+      color: #166534;
+      font-weight: 700;
+      font-size: 0.78rem;
+      padding: 6px 12px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    /* Student Layout: Ballot Left + Suggestion Sidebar Right */
+    .student-layout {
+      display: grid;
+      grid-template-columns: 1fr 330px;
+      gap: 24px;
+      align-items: start;
+    }
+    @media (max-width: 1024px) {
+      .student-layout { grid-template-columns: 1fr; }
+    }
+
+    /* Dynamic 3 / 4 / 5 Movie Grid */
+    .movie-grid {
+      display: grid;
+      gap: 18px;
+      grid-template-columns: repeat(var(--slot-cols, 3), minmax(0, 1fr));
+    }
+    @media (max-width: 1280px) {
+      .movie-grid[data-slots="5"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .movie-grid[data-slots="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 720px) {
+      .movie-grid, .movie-grid[data-slots="4"], .movie-grid[data-slots="5"] {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Movie Card */
+    .movie-card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: var(--shadow);
+      transition: transform 0.18s ease, border-color 0.18s ease;
+    }
+    .movie-card:hover { transform: translateY(-3px); }
+    .movie-card.voted {
+      border-color: var(--green);
+      box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18);
+    }
+    .poster-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      background: #0f172a;
+      overflow: hidden;
+    }
+    .poster-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .year-tag {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      background: rgba(15, 23, 42, 0.85);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+
+    /* Ratings Directly Under Poster */
+    .ratings-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-around;
+      gap: 8px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border-bottom: 1px solid var(--border);
+    }
+    .rating-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 700;
+      font-size: 0.86rem;
+    }
+    .rating-divider {
+      width: 1px;
+      height: 18px;
+      background: #cbd5e1;
+    }
+
+    .card-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+    }
+    .movie-title {
+      font-size: 1.02rem;
+      font-weight: 700;
+      margin-bottom: 6px;
+      line-height: 1.3;
+    }
+    .movie-desc {
+      font-size: 0.84rem;
+      color: #475569;
+      margin-bottom: 16px;
+      flex: 1;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: none;
+      font-weight: 600;
+      font-size: 0.88rem;
+      cursor: pointer;
+      transition: background 0.15s, opacity 0.15s;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-voted { background: var(--green); color: #fff; }
+    .btn-outline {
+      background: #fff;
+      color: var(--text);
+      border: 1px solid #cbd5e1;
+    }
+    .btn-outline:hover { background: #f8fafc; }
+    .btn-danger { background: #fee2e2; color: var(--danger); }
+    .btn-danger:hover { background: #fecaca; }
+    .btn-sm { padding: 6px 10px; font-size: 0.78rem; }
+    .btn-full { width: 100%; }
+
+    /* Sidebar Suggestions */
+    .sidebar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      position: sticky;
+      top: 90px;
+    }
+    .sidebar h3 { font-size: 1.05rem; margin-bottom: 4px; }
+    .sidebar .hint { font-size: 0.8rem; color: var(--muted); margin-bottom: 14px; }
+    .input-group { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+    input[type="text"], input[type="password"], textarea, select {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      font-family: inherit;
+    }
+    input:focus, textarea:focus, select:focus {
+      outline: 2px solid rgba(37, 99, 235, 0.25);
+      border-color: var(--accent);
+    }
+
+    .api-dropdown {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      max-height: 210px;
+      overflow-y: auto;
+      background: #fff;
+      margin-bottom: 10px;
+      display: none;
+    }
+    .api-dropdown.open { display: block; }
+    .api-option {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      cursor: pointer;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 0.84rem;
+    }
+    .api-option:hover { background: #eff6ff; }
+    .api-option img { width: 28px; height: 42px; object-fit: cover; border-radius: 4px; background: #0f172a; }
+
+    .mini-list { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px; }
+    .mini-list h4 { font-size: 0.82rem; color: var(--muted); text-transform: uppercase; margin-bottom: 8px; }
+    .mini-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      font-size: 0.84rem;
+      border-bottom: 1px dashed #e2e8f0;
+    }
+    .count-pill {
+      background: #eff6ff;
+      color: var(--accent);
+      font-weight: 700;
+      font-size: 0.75rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    /* Committee Admin Dashboard */
+    .admin-section { display: none; }
+    .admin-section.active, .student-section.active { display: block; }
+    .student-section { display: none; }
+
+    .admin-toolbar {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      margin-bottom: 22px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: var(--shadow);
+    }
+    .slot-selector {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .slot-btn {
+      width: 40px;
+      height: 36px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #fff;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .slot-btn.active {
+      background: var(--navy);
+      color: #fff;
+      border-color: var(--navy);
+    }
+
+    .admin-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+    @media (max-width: 1024px) {
+      .admin-grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      box-shadow: var(--shadow);
+      margin-bottom: 22px;
+    }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .panel h3 { font-size: 1.08rem; }
+
+    /* API Search Box in Committee Panel */
+    .search-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .api-results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .api-result-card {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      background: #f8fafc;
+    }
+    .api-result-card img {
+      width: 44px;
+      height: 66px;
+      object-fit: cover;
+      border-radius: 5px;
+      background: #0f172a;
+      flex-shrink: 0;
+    }
+    .api-result-info { flex: 1; min-width: 0; }
+    .api-result-info div {
+      font-size: 0.82rem;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .api-result-info small { color: var(--muted); display: block; margin-bottom: 4px; }
+
+    /* Manage Catalogue Rows */
+    .manage-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 10px;
+      background: #fff;
+    }
+    .manage-row img {
+      width: 46px;
+      height: 68px;
+      object-fit: cover;
+      border-radius: 6px;
+      background: #0f172a;
+      flex-shrink: 0;
+    }
+    .manage-info { flex: 1; min-width: 0; }
+    .manage-info h4 { font-size: 0.94rem; }
+    .manage-meta { font-size: 0.78rem; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; }
+    .manage-actions { display: flex; gap: 6px; }
+
+    /* Built-in Zero-Dependency Charts */
+    .chart-box { display: flex; flex-direction: column; gap: 12px; }
+    .bar-row { display: flex; flex-direction: column; gap: 4px; }
+    .bar-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.84rem;
+      font-weight: 600;
+    }
+    .bar-track {
+      height: 22px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.35s ease;
+      display: flex;
+      align-items: center;
+      padding-left: 10px;
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      min-width: 28px;
+    }
+    .bar-blue { background: linear-gradient(90deg, #2563eb, #3b82f6); }
+    .bar-green { background: linear-gradient(90deg, #16a34a, #22c55e); }
+    .bar-gold { background: linear-gradient(90deg, #d97706, #f59e0b); }
+
+    /* Student Responses Table */
+    table { width: 100%; border-collapse: collapse; font-size: 0.82rem; margin-top: 8px; }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+    th { background: #f8fafc; color: var(--muted); font-weight: 700; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff;
+      border-radius: var(--radius);
+      width: 100%;
+      max-width: 500px;
+      padding: 22px;
+      box-shadow: 0 20px 45px rgba(0,0,0,0.25);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal h3 { margin-bottom: 14px; }
+    .form-field { margin-bottom: 12px; }
+    .form-field label { display: block; font-size: 0.8rem; font-weight: 700; margin-bottom: 4px; color: #334155; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--navy);
+      color: #fff;
+      padding: 11px 16px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: all 0.25s;
+      z-index: 200;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .notice {
+      font-size: 0.78rem;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      padding: 9px 12px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- OFFICIAL TOP NAVIGATION -->
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <div class="brand-badge">🎬</div>
+        <div>
+          <h1>School Movie Committee</h1>
+          <p>Official Weekly Screening Ballot &amp; Suggestion Portal</p>
+        </div>
+      </div>
+
+      <!-- TEMPORARY ROLE SWITCHER (Swap with real School Login later) -->
+      <div class="auth-bar">
+        <div class="role-pill" title="Temporary preview switcher before school login is connected">
+          <button id="btnRoleStudent" class="active" onclick="switchRole('student')">Student View</button>
+          <button id="btnRoleCommittee" onclick="switchRole('committee')">Committee Admin</button>
+        </div>
+        <div class="user-chip" id="userChip">Signed in: STU-1042 (Student)</div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- ================= STUDENT VIEW ================= -->
+    <section id="studentView" class="student-section active">
+      <div class="week-banner">
+        <div>
+          <h2 id="studentWeekTitle">Week 14 — Friday Night Screening</h2>
+          <p class="sub">Review this week's options and cast one official vote on your own behalf.</p>
+        </div>
+        <span class="status-badge" id="voteStatusBadge">Ballot Open</span>
+      </div>
+
+      <div class="student-layout">
+        <!-- Weekly Movie Ballot Grid (Auto-adjusts to 3, 4, or 5 movies) -->
+        <div>
+          <div id="studentMovieGrid" class="movie-grid" data-slots="4"></div>
+        </div>
+
+        <!-- Side Suggestion Area -->
+        <aside class="sidebar">
+          <h3>Suggest a Movie</h3>
+          <p class="hint">Want to see a specific film in a future week? Submit your suggestion to the committee.</p>
+
+          <div class="input-group">
+            <input type="text" id="suggestionInput" placeholder="Type a movie title..." autocomplete="off" />
+            <div id="suggestionDropdown" class="api-dropdown"></div>
+            <button class="btn btn-primary btn-full" onclick="submitStudentSuggestion()">Submit Suggestion</button>
+          </div>
+
+          <div class="mini-list">
+            <h4>Most Requested by Students</h4>
+            <div id="sidebarTopSuggestions"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ================= COMMITTEE ADMIN VIEW ================= -->
+    <section id="committeeView" class="admin-section">
+      <div class="admin-toolbar">
+        <div class="slot-selector">
+          <strong style="font-size:0.88rem;">Weekly Ballot Size:</strong>
+          <button class="slot-btn" data-slot="3" onclick="setSlotLimit(3)">3</button>
+          <button class="slot-btn" data-slot="4" onclick="setSlotLimit(4)">4</button>
+          <button class="slot-btn" data-slot="5" onclick="setSlotLimit(5)">5</button>
+          <span style="font-size:0.8rem; color:var(--muted); margin-left:4px;">movies shown to students</span>
+        </div>
+
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-outline btn-sm" onclick="openApiModal()">⚙️ API Settings</button>
+          <button class="btn btn-outline btn-sm" onclick="openMovieModal()">+ Add Movie Manually</button>
+          <button class="btn btn-danger btn-sm" onclick="startNewWeek()">🔄 Start New Week</button>
+        </div>
+      </div>
+
+      <div class="admin-grid">
+        <!-- Left Column: API Search + Manage Catalogue -->
+        <div>
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Add Movie via Movie API (TMDb + OMDb)</h3>
+              <span id="apiStatusPill" class="count-pill">Demo Mode</span>
+            </div>
+            <div class="notice">
+              Search any title to pull its official poster, description, IMDb score, and Rotten Tomatoes rating automatically. Click <strong>API Settings</strong> above to add your free TMDb &amp; OMDb keys.
+            </div>
+            <div class="search-row">
+              <input type="text" id="adminApiQuery" placeholder="Search movie title (e.g., Interstellar, Dune, Barbie)..." />
+              <button class="btn btn-primary" onclick="searchMoviesAdmin()">Search</button>
+            </div>
+            <div id="adminApiResults" class="api-results-grid"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>This Week's Active Catalogue</h3>
+              <input type="text" id="weekTitleInput" style="max-width:240px; padding:6px 10px; font-size:0.82rem;" onchange="updateWeekTitle(this.value)" />
+            </div>
+            <div id="adminCatalogueList"></div>
+          </div>
+        </div>
+
+        <!-- Right Column: Graphs & Student Suggestion Responses -->
+        <div>
+          <div class="panel">
+            <div class="panel-header">
+              <h3>📊 Live Weekly Vote Graph</h3>
+              <span class="count-pill" id="totalVotesPill">0 votes</span>
+            </div>
+            <div id="votesChart" class="chart-box"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>📈 Popular Student Suggestions Graph</h3>
+              <span class="count-pill" id="totalSuggestionsPill">0 responses</span>
+            </div>
+            <div id="suggestionsChart" class="chart-box"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Recent Student Suggestion Responses</h3>
+              <button class="btn btn-outline btn-sm" onclick="clearSuggestions()">Clear List</button>
+            </div>
+            <div style="overflow-x:auto;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Movie Suggested</th>
+                    <th>Student ID</th>
+                    <th>Date</th>
+                  </tr>
+                </thead>
+                <tbody id="responsesTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ADD / EDIT MOVIE MODAL -->
+  <div id="movieModal" class="modal-backdrop">
+    <div class="modal">
+      <h3 id="movieModalTitle">Add Movie to Weekly Ballot</h3>
+      <input type="hidden" id="editMovieId" />
+      <div class="form-field">
+        <label>Movie Title *</label>
+        <input type="text" id="fTitle" placeholder="e.g., Inception" />
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label>Release Year</label>
+          <input type="text" id="fYear" placeholder="e.g., 2010" />
+        </div>
+        <div class="form-field">
+          <label>Poster Image URL (optional)</label>
+          <input type="text" id="fPoster" placeholder="https://..." />
+        </div>
+      </div>
+      <div class="form-field">
+        <label>Or Upload Local Poster (Firewall-Safe)</label>
+        <input type="file" id="fPosterFile" accept="image/*" onchange="handleLocalPosterUpload(event)" />
+      </div>
+      <div class="form-row">
+        <div class="form-field">
+          <label>IMDb Rating (e.g., 8.8/10)</label>
+          <input type="text" id="fImdb" placeholder="8.8/10" />
+        </div>
+        <div class="form-field">
+          <label>Rotten Tomatoes (e.g., 87%)</label>
+          <input type="text" id="fRt" placeholder="87%" />
+        </div>
+      </div>
+      <div class="form-field">
+        <label>Movie Description *</label>
+        <textarea id="fDesc" rows="3" placeholder="Short synopsis shown under the ratings..."></textarea>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('movieModal')">Cancel</button>
+        <button class="btn btn-primary" onclick="saveMovieForm()">Save Movie</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- API SETTINGS MODAL -->
+  <div id="apiModal" class="modal-backdrop">
+    <div class="modal">
+      <h3>Movie API Configuration (TMDb + OMDb)</h3>
+      <p style="font-size:0.82rem; color:var(--muted); margin-bottom:14px;">
+        TMDb fetches live search results, posters, and descriptions. OMDb fetches official IMDb &amp; Rotten Tomatoes scores.
+      </p>
+      <div class="form-field">
+        <label>TMDb API Key (v3 auth — themoviedb.org)</label>
+        <input type="password" id="inputTmdbKey" placeholder="Paste your TMDb v3 API key..." />
+      </div>
+      <div class="form-field">
+        <label>OMDb API Key (omdbapi.com)</label>
+        <input type="password" id="inputOmdbKey" placeholder="Paste your OMDb API key..." />
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="closeModal('apiModal')">Close</button>
+        <button class="btn btn-primary" onclick="saveApiKeys()">Save API Keys</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    /* =========================================================================
+       SECTION 1: AUTH & PERMISSIONS (Replace with your School Login later)
+       - Later, populate `currentUser` from your school's sign-in response.
+       - Set role to 'committee' for committee accounts and 'student' for everyone else.
+       ========================================================================= */
+    let currentUser = {
+      id: "STU-1042",
+      name: "Student Account",
+      role: "student" // 'student' | 'committee'
+    };
+
+    function switchRole(role) {
+      if (role === "committee") {
+        currentUser = { id: "COM-01", name: "Committee Member", role: "committee" };
+      } else {
+        currentUser = { id: "STU-1042", name: "Student Account", role: "student" };
+      }
+      renderAll();
+    }
+
+    /* =========================================================================
+       SECTION 2: STORAGE & DEFAULT DATA
+       - Currently saves locally in browser storage for instant testing.
+       - Later, replace saveState()/loadState() with Firebase, Supabase, or your server API.
+       ========================================================================= */
+    const STORAGE_KEY = "school_movie_committee_portal_v1";
+
+    function makeFallbackPoster(title, color1 = "#1e293b", color2 = "#0f172a") {
+      const safe = escapeHtml(title).slice(0, 26);
+      const svg = `<svg xmlns='http://www.w3.org/2000/svg' width='400' height='600'>
+        <defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>
+          <stop offset='0%' stop-color='${color1}'/><stop offset='100%' stop-color='${color2}'/>
+        </linearGradient></defs>
+        <rect width='400' height='600' fill='url(#g)'/>
+        <rect x='24' y='24' width='352' height='552' rx='14' fill='none' stroke='rgba(255,255,255,0.2)' stroke-width='2'/>
+        <text x='200' y='275' fill='#f5c518' font-size='18' font-family='sans-serif' font-weight='700' text-anchor='middle'>SCHOOL CINEMA</text>
+        <text x='200' y='320' fill='#ffffff' font-size='26' font-family='sans-serif' font-weight='800' text-anchor='middle'>${safe}</text>
+      </svg>`;
+      return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+    }
+
+    // Built-in offline catalog used for Demo Search if API keys aren't added yet
+    const OFFLINE_CATALOG = [
+      { title: "Interstellar", year: "2014", imdb: "8.7/10", rt: "73%", desc: "A team of explorers travels through a wormhole in space in an attempt to ensure humanity's survival.", poster: "" },
+      { title: "Spider-Man: Across the Spider-Verse", year: "2023", imdb: "8.5/10", rt: "95%", desc: "Miles Morales catapults across the multiverse, where he encounters a team of Spider-People charged with protecting its existence.", poster: "" },
+      { title: "Inception", year: "2010", imdb: "8.8/10", rt: "87%", desc: "A skilled thief who steals secrets through dream-sharing technology is given the inverse task of planting an idea into a CEO's mind.", poster: "" },
+      { title: "The Truman Show", year: "1998", imdb: "8.2/10", rt: "94%", desc: "An insurance salesman discovers his entire life is actually a massive reality TV show watched by millions.", poster: "" },
+      { title: "Dune: Part Two", year: "2024", imdb: "8.5/10", rt: "92%", desc: "Paul Atreides unites with Chani and the Fremen while seeking revenge against the conspirators who destroyed his family.", poster: "" },
+      { title: "Knives Out", year: "2019", imdb: "7.9/10", rt: "97%", desc: "A sharp-witted detective investigates the death of the eccentric patriarch of a combative family.", poster: "" },
+      { title: "Spirited Away", year: "2001", imdb: "8.6/10", rt: "96%", desc: "During her family's move to the suburbs, a 10-year-old girl wanders into a world ruled by gods, witches, and spirits.", poster: "" }
+    ];
+
+    const DEFAULT_STATE = {
+      weekTitle: "Week 14 — Friday Screening Ballot",
+      slotLimit: 4, // Easily changed between 3, 4, or 5 by committee
+      apiKeys: { tmdb: "", omdb: "" },
+      movies: [
+        {
+          id: "m1",
+          title: "Spider-Man: Across the Spider-Verse",
+          year: "2023",
+          poster: makeFallbackPoster("Spider-Verse", "#991b1b", "#1e1b4b"),
+          imdb: "8.5/10",
+          rt: "95%",
+          desc: "Miles Morales catapults across the multiverse, encountering a team of Spider-People tasked with protecting its very existence."
+        },
+        {
+          id: "m2",
+          title: "Inception",
+          year: "2010",
+          poster: makeFallbackPoster("Inception", "#1d4ed8", "#0f172a"),
+          imdb: "8.8/10",
+          rt: "87%",
+          desc: "A skilled thief enters the subconscious of his targets to steal secrets—until he is offered a chance to plant an idea instead."
+        },
+        {
+          id: "m3",
+          title: "The Truman Show",
+          year: "1998",
+          poster: makeFallbackPoster("The Truman Show", "#0369a1", "#1e293b"),
+          imdb: "8.2/10",
+          rt: "94%",
+          desc: "An unsuspecting insurance salesman slowly realizes his idyllic hometown is actually a giant film set broadcasting his life 24/7."
+        },
+        {
+          id: "m4",
+          title: "Interstellar",
+          year: "2014",
+          poster: makeFallbackPoster("Interstellar", "#334155", "#020617"),
+          imdb: "8.7/10",
+          rt: "73%",
+          desc: "When Earth becomes uninhabitable, a former NASA pilot leads a daring mission through a wormhole in search of a new home."
+        }
+      ],
+      votes: {
+        "STU-1001": "m1", "STU-1002": "m1", "STU-1003": "m2",
+        "STU-1004": "m4", "STU-1005": "m1", "STU-1006": "m3", "STU-1007": "m2"
+      },
+      suggestions: [
+        { id: "s1", title: "Dune: Part Two", studentId: "STU-1012", date: "Dec 8" },
+        { id: "s2", title: "Dune: Part Two", studentId: "STU-1019", date: "Dec 8" },
+        { id: "s3", title: "Dune: Part Two", studentId: "STU-1033", date: "Dec 9" },
+        { id: "s4", title: "Spirited Away", studentId: "STU-1025", date: "Dec 9" },
+        { id: "s5", title: "Spirited Away", studentId: "STU-1028", date: "Dec 9" },
+        { id: "s6", title: "Knives Out", studentId: "STU-1040", date: "Dec 10" }
+      ]
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : structuredClone(DEFAULT_STATE);
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    let state = loadState();
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    /* =========================================================================
+       SECTION 3: INLINE OFFICIAL-STYLE PLATFORM LOGOS (100% Firewall-Safe)
+       ========================================================================= */
+    const IMDB_LOGO_SVG = `
+      <svg width="34" height="17" viewBox="0 0 64 32" aria-label="IMDb">
+        <rect width="64" height="32" rx="5" fill="#F5C518"/>
+        <text x="32" y="23" text-anchor="middle" font-family="Arial Black, Impact, sans-serif" font-size="19" font-weight="900" fill="#000000">IMDb</text>
+      </svg>`;
+
+    const RT_LOGO_SVG = `
+      <svg width="17" height="17" viewBox="0 0 24 24" aria-label="Rotten Tomatoes">
+        <circle cx="12" cy="14" r="8.5" fill="#FA320A"/>
+        <path d="M12 5.5 C12 3, 14 2, 15.5 2.5 C13.8 4, 13.5 5, 13 6 Z" fill="#16A34A"/>
+        <path d="M8.5 6.8 C10 5.2, 14 5.2, 15.5 6.8 C13.5 7.5, 10.5 7.5, 8.5 6.8 Z" fill="#15803D"/>
+        <circle cx="9.2" cy="11.2" r="1.4" fill="rgba(255,255,255,0.45)"/>
+      </svg>`;
+
+    /* =========================================================================
+       SECTION 4: MOVIE API ENGINE (TMDb Search + OMDb IMDb/RT Ratings)
+       ========================================================================= */
+    async function searchMovieApi(query) {
+      const q = query.trim();
+      if (!q) return [];
+
+      // If TMDb key is configured, query live TMDb API
+      if (state.apiKeys.tmdb) {
+        try {
+          const url = `https://api.themoviedb.org/3/search/movie?api_key=${encodeURIComponent(state.apiKeys.tmdb)}&query=${encodeURIComponent(q)}`;
+          const res = await fetch(url);
+          if (!res.ok) throw new Error("TMDb request failed");
+          const data = await res.json();
+          return (data.results || []).slice(0, 6).map(m => ({
+            tmdbId: m.id,
+            title: m.title,
+            year: (m.release_date || "").slice(0, 4) || "N/A",
+            poster: m.poster_path ? `https://image.tmdb.org/t/p/w500${m.poster_path}` : makeFallbackPoster(m.title),
+            desc: m.overview || "No description available.",
+            fromLiveApi: true
+          }));
+        } catch (err) {
+          showToast("Live API blocked or invalid key — showing offline demo results.");
+        }
+      }
+
+      // Offline fallback catalog
+      const lower = q.toLowerCase();
+      return OFFLINE_CATALOG.filter(m => m.title.toLowerCase().includes(lower)).map(m => ({
+        ...m,
+        poster: m.poster || makeFallbackPoster(m.title),
+        fromLiveApi: false
+      }));
+    }
+
+    async function fetchRatingsForTmdbMovie(tmdbId) {
+      let imdb = "N/A";
+      let rt = "N/A";
+      if (!state.apiKeys.tmdb || !state.apiKeys.omdb || !tmdbId) return { imdb, rt };
+
+      try {
+        // Step 1: Get IMDb ID from TMDb
+        const extRes = await fetch(`https://api.themoviedb.org/3/movie/${tmdbId}/external_ids?api_key=${encodeURIComponent(state.apiKeys.tmdb)}`);
+        const extData = await extRes.json();
+        if (!extData.imdb_id) return { imdb, rt };
+
+        // Step 2: Get IMDb & Rotten Tomatoes scores from OMDb
+        const omdbRes = await fetch(`https://www.omdbapi.com/?i=${encodeURIComponent(extData.imdb_id)}&apikey=${encodeURIComponent(state.apiKeys.omdb)}`);
+        const omdbData = await omdbRes.json();
+        if (omdbData.imdbRating && omdbData.imdbRating !== "N/A") {
+          imdb = `${omdbData.imdbRating}/10`;
+        }
+        const rtObj = (omdbData.Ratings || []).find(r => r.Source === "Rotten Tomatoes");
+        if (rtObj && rtObj.Value) {
+          rt = rtObj.Value;
+        }
+      } catch (e) {
+        console.warn("OMDb rating lookup skipped:", e);
+      }
+      return { imdb, rt };
+    }
+
+    /* =========================================================================
+       SECTION 5: STUDENT ACTIONS (Voting & Suggestions)
+       ========================================================================= */
+    function castVote(movieId) {
+      state.votes[currentUser.id] = movieId;
+      saveState();
+      renderAll();
+      const chosen = state.movies.find(m => m.id === movieId);
+      showToast(`Vote recorded for "${chosen ? chosen.title : "selected movie"}"!`);
+    }
+
+    let suggestionSearchTimer = null;
+    document.getElementById("suggestionInput").addEventListener("input", (e) => {
+      const val = e.target.value.trim();
+      const box = document.getElementById("suggestionDropdown");
+      clearTimeout(suggestionSearchTimer);
+      if (val.length < 2) { box.classList.remove("open"); return; }
+
+      suggestionSearchTimer = setTimeout(async () => {
+        const results = await searchMovieApi(val);
+        if (!results.length) { box.classList.remove("open"); return; }
+        box.innerHTML = results.map(m => `
+          <div class="api-option" onclick="selectSuggestionOption('${escapeAttr(m.title)}')">
+            <img src="${m.poster}" alt="" onerror="this.src='${makeFallbackPoster(m.title)}'" />
+            <div>
+              <strong>${escapeHtml(m.title)}</strong>
+              <div style="font-size:0.74rem; color:#64748b;">${escapeHtml(m.year)}</div>
+            </div>
+          </div>
+        `).join("");
+        box.classList.add("open");
+      }, 280);
+    });
+
+    function selectSuggestionOption(title) {
+      document.getElementById("suggestionInput").value = title;
+      document.getElementById("suggestionDropdown").classList.remove("open");
+    }
+
+    function submitStudentSuggestion() {
+      const input = document.getElementById("suggestionInput");
+      const title = input.value.trim();
+      if (!title) { showToast("Please enter a movie title first."); return; }
+
+      const today = new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" });
+      state.suggestions.unshift({
+        id: "s_" + Date.now(),
+        title,
+        studentId: currentUser.id,
+        date: today
+      });
+      input.value = "";
+      document.getElementById("suggestionDropdown").classList.remove("open");
+      saveState();
+      renderAll();
+      showToast(`Suggestion "${title}" sent to the committee!`);
+    }
+
+    /* =========================================================================
+       SECTION 6: COMMITTEE ACTIONS (3–5 Slots, API Add, Edit, Delete, Graphs)
+       ========================================================================= */
+    function setSlotLimit(n) {
+      state.slotLimit = n;
+      saveState();
+      renderAll();
+      showToast(`Weekly ballot updated to ${n} movie options.`);
+    }
+
+    function updateWeekTitle(val) {
+      state.weekTitle = val.trim() || "Weekly Screening Ballot";
+      saveState();
+      renderAll();
+    }
+
+    let lastAdminSearchResults = [];
+    async function searchMoviesAdmin() {
+      const q = document.getElementById("adminApiQuery").value;
+      const container = document.getElementById("adminApiResults");
+      if (!q.trim()) return;
+      container.innerHTML = `<div style="font-size:0.84rem; color:var(--muted);">Searching movie database...</div>`;
+
+      lastAdminSearchResults = await searchMovieApi(q);
+      if (!lastAdminSearchResults.length) {
+        container.innerHTML = `<div style="font-size:0.84rem; color:var(--muted);">No matches found. Try another title or click "+ Add Movie Manually".</div>`;
+        return;
+      }
+
+      container.innerHTML = lastAdminSearchResults.map((m, idx) => `
+        <div class="api-result-card">
+          <img src="${m.poster}" alt="" onerror="this.src='${makeFallbackPoster(m.title)}'" />
+          <div class="api-result-info">
+            <div title="${escapeAttr(m.title)}">${escapeHtml(m.title)}</div>
+            <small>${escapeHtml(m.year)}</small>
+            <button class="btn btn-primary btn-sm" onclick="addFromApiResult(${idx})">+ Add to Ballot</button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    async function addFromApiResult(index) {
+      const picked = lastAdminSearchResults[index];
+      if (!picked) return;
+      if (state.movies.length >= 5) {
+        showToast("Maximum of 5 movies reached. Remove one before adding another.");
+        return;
+      }
+
+      showToast(`Fetching IMDb & Rotten Tomatoes scores for "${picked.title}"...`);
+      let imdb = picked.imdb || "N/A";
+      let rt = picked.rt || "N/A";
+      if (picked.fromLiveApi) {
+        const ratings = await fetchRatingsForTmdbMovie(picked.tmdbId);
+        imdb = ratings.imdb;
+        rt = ratings.rt;
+      }
+
+      state.movies.push({
+        id: "m_" + Date.now(),
+        title: picked.title,
+        year: picked.year,
+        poster: picked.poster,
+        imdb,
+        rt,
+        desc: picked.desc
+      });
+      if (state.movies.length > state.slotLimit && state.movies.length <= 5) {
+        state.slotLimit = state.movies.length;
+      }
+      saveState();
+      renderAll();
+      showToast(`Added "${picked.title}" to this week's catalogue!`);
+    }
+
+    function openMovieModal(movieId = null) {
+      const m = movieId ? state.movies.find(x => x.id === movieId) : null;
+      document.getElementById("movieModalTitle").textContent = m ? "Edit Movie Details" : "Add Movie Manually";
+      document.getElementById("editMovieId").value = m ? m.id : "";
+      document.getElementById("fTitle").value = m ? m.title : "";
+      document.getElementById("fYear").value = m ? m.year : new Date().getFullYear();
+      document.getElementById("fPoster").value = m ? m.poster : "";
+      document.getElementById("fImdb").value = m ? m.imdb : "";
+      document.getElementById("fRt").value = m ? m.rt : "";
+      document.getElementById("fDesc").value = m ? m.desc : "";
+      document.getElementById("fPosterFile").value = "";
+      document.getElementById("movieModal").classList.add("open");
+    }
+
+    function handleLocalPosterUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        document.getElementById("fPoster").value = reader.result;
+        showToast("Local poster image loaded!");
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function saveMovieForm() {
+      const id = document.getElementById("editMovieId").value;
+      const title = document.getElementById("fTitle").value.trim();
+      const year = document.getElementById("fYear").value.trim() || "2025";
+      const poster = document.getElementById("fPoster").value.trim() || makeFallbackPoster(title || "Movie");
+      const imdb = document.getElementById("fImdb").value.trim() || "N/A";
+      const rt = document.getElementById("fRt").value.trim() || "N/A";
+      const desc = document.getElementById("fDesc").value.trim() || "No description provided.";
+
+      if (!title) { showToast("Movie title is required."); return; }
+
+      if (id) {
+        const idx = state.movies.findIndex(m => m.id === id);
+        if (idx !== -1) state.movies[idx] = { id, title, year, poster, imdb, rt, desc };
+      } else {
+        if (state.movies.length >= 5) {
+          showToast("Remove a movie first (max 5 movies per weekly ballot).");
+          return;
+        }
+        state.movies.push({ id: "m_" + Date.now(), title, year, poster, imdb, rt, desc });
+      }
+      saveState();
+      closeModal("movieModal");
+      renderAll();
+      showToast("Movie saved to catalogue!");
+    }
+
+    function removeMovie(movieId) {
+      if (!confirm("Remove this movie from this week's ballot?")) return;
+      state.movies = state.movies.filter(m => m.id !== movieId);
+      Object.keys(state.votes).forEach(uid => {
+        if (state.votes[uid] === movieId) delete state.votes[uid];
+      });
+      saveState();
+      renderAll();
+      showToast("Movie removed.");
+    }
+
+    function startNewWeek() {
+      if (!confirm("Reset all votes for a fresh weekly catalogue? (Student suggestions will be kept.)")) return;
+      state.votes = {};
+      const nextNum = (parseInt((state.weekTitle.match(/\d+/) || [14])[0], 10) || 14) + 1;
+      state.weekTitle = `Week ${nextNum} — Friday Screening Ballot`;
+      saveState();
+      renderAll();
+      showToast("New weekly ballot initialized!");
+    }
+
+    function clearSuggestions() {
+      if (!confirm("Clear all recorded student movie suggestions?")) return;
+      state.suggestions = [];
+      saveState();
+      renderAll();
+    }
+
+    function openApiModal() {
+      document.getElementById("inputTmdbKey").value = state.apiKeys.tmdb || "";
+      document.getElementById("inputOmdbKey").value = state.apiKeys.omdb || "";
+      document.getElementById("apiModal").classList.add("open");
+    }
+
+    function saveApiKeys() {
+      state.apiKeys.tmdb = document.getElementById("inputTmdbKey").value.trim();
+      state.apiKeys.omdb = document.getElementById("inputOmdbKey").value.trim();
+      saveState();
+      closeModal("apiModal");
+      renderAll();
+      showToast("API keys saved!");
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    /* =========================================================================
+       SECTION 7: RENDERING UI & GRAPHS
+       ========================================================================= */
+    function getAggregatedSuggestions() {
+      const map = new Map();
+      state.suggestions.forEach(s => {
+        const key = s.title.trim().toLowerCase();
+        if (!map.has(key)) map.set(key, { title: s.title.trim(), count: 0 });
+        map.get(key).count++;
+      });
+      return Array.from(map.values()).sort((a, b) => b.count - a.count);
+    }
+
+    function renderAll() {
+      const isCommittee = currentUser.role === "committee";
+      document.getElementById("btnRoleStudent").classList.toggle("active", !isCommittee);
+      document.getElementById("btnRoleCommittee").classList.toggle("active", isCommittee);
+      document.getElementById("studentView").classList.toggle("active", !isCommittee);
+      document.getElementById("committeeView").classList.toggle("active", isCommittee);
+      document.getElementById("userChip").textContent = `Signed in: ${currentUser.id} (${isCommittee ? "Committee" : "Student"})`;
+
+      renderStudentView();
+      renderCommitteeView();
+    }
+
+    function renderStudentView() {
+      document.getElementById("studentWeekTitle").textContent = state.weekTitle;
+      const activeMovies = state.movies.slice(0, state.slotLimit);
+      const grid = document.getElementById("studentMovieGrid");
+      grid.style.setProperty("--slot-cols", Math.min(state.slotLimit, Math.max(activeMovies.length, 1)));
+      grid.setAttribute("data-slots", state.slotLimit);
+
+      const userVoteId = state.votes[currentUser.id];
+      document.getElementById("voteStatusBadge").textContent = userVoteId ? "✓ Vote Recorded" : "Ballot Open";
+
+      if (!activeMovies.length) {
+        grid.innerHTML = `<div class="panel">No movies published for this week yet. Check back soon!</div>`;
+      } else {
+        grid.innerHTML = activeMovies.map(m => {
+          const isVoted = userVoteId === m.id;
+          return `
+            <article class="movie-card ${isVoted ? "voted" : ""}">
+              <div class="poster-wrap">
+                <img src="${m.poster}" alt="${escapeAttr(m.title)} poster" onerror="this.src='${makeFallbackPoster(m.title)}'" />
+                <span class="year-tag">${escapeHtml(m.year)}</span>
+              </div>
+              <div class="ratings-strip">
+                <span class="rating-item" title="IMDb Rating">${IMDB_LOGO_SVG} <span>${escapeHtml(m.imdb)}</span></span>
+                <span class="rating-divider"></span>
+                <span class="rating-item" title="Rotten Tomatoes Tomatometer">${RT_LOGO_SVG} <span>${escapeHtml(m.rt)}</span></span>
+              </div>
+              <div class="card-body">
+                <h3 class="movie-title">${escapeHtml(m.title)}</h3>
+                <p class="movie-desc">${escapeHtml(m.desc)}</p>
+                <button class="btn btn-full ${isVoted ? "btn-voted" : "btn-primary"}" onclick="castVote('${m.id}')">
+                  ${isVoted ? "✓ Your Current Vote" : "Vote for This Movie"}
+                </button>
+              </div>
+            </article>
+          `;
+        }).join("");
+      }
+
+      // Sidebar Top Suggestions
+      const top = getAggregatedSuggestions().slice(0, 6);
+      const sideEl = document.getElementById("sidebarTopSuggestions");
+      sideEl.innerHTML = top.length
+        ? top.map(item => `
+            <div class="mini-row">
+              <span>${escapeHtml(item.title)}</span>
+              <span class="count-pill">${item.count} ${item.count === 1 ? "request" : "requests"}</span>
+            </div>
+          `).join("")
+        : `<p style="font-size:0.8rem; color:var(--muted);">No suggestions yet. Be the first!</p>`;
+    }
+
+    function renderCommitteeView() {
+      // Slot Limit Buttons
+      document.querySelectorAll(".slot-btn").forEach(btn => {
+        btn.classList.toggle("active", Number(btn.dataset.slot) === state.slotLimit);
+      });
+      document.getElementById("weekTitleInput").value = state.weekTitle;
+
+      const hasKeys = Boolean(state.apiKeys.tmdb && state.apiKeys.omdb);
+      const pill = document.getElementById("apiStatusPill");
+      pill.textContent = hasKeys ? "Live TMDb + OMDb Active" : "Offline Demo Mode";
+      pill.style.background = hasKeys ? "#dcfce7" : "#eff6ff";
+      pill.style.color = hasKeys ? "#166534" : "#2563eb";
+
+      // Active Catalogue Management List
+      const listEl = document.getElementById("adminCatalogueList");
+      listEl.innerHTML = state.movies.length
+        ? state.movies.map((m, idx) => {
+            const hiddenNote = idx >= state.slotLimit ? `<span style="color:var(--danger); font-weight:700;">(Hidden — outside ${state.slotLimit}-slot limit)</span>` : "";
+            return `
+              <div class="manage-row">
+                <img src="${m.poster}" alt="" onerror="this.src='${makeFallbackPoster(m.title)}'" />
+                <div class="manage-info">
+                  <h4>${idx + 1}. ${escapeHtml(m.title)} (${escapeHtml(m.year)})</h4>
+                  <div class="manage-meta">
+                    <span>IMDb: <strong>${escapeHtml(m.imdb)}</strong></span>
+                    <span>RT: <strong>${escapeHtml(m.rt)}</strong></span>
+                    ${hiddenNote}
+                  </div>
+                </div>
+                <div class="manage-actions">
+                  <button class="btn btn-outline btn-sm" onclick="openMovieModal('${m.id}')">Edit</button>
+                  <button class="btn btn-danger btn-sm" onclick="removeMovie('${m.id}')">Remove</button>
+                </div>
+              </div>
+            `;
+          }).join("")
+        : `<p style="font-size:0.86rem; color:var(--muted);">No movies in this week's ballot yet.</p>`;
+
+      // Graph 1: Weekly Vote Tally
+      const activeMovies = state.movies.slice(0, state.slotLimit);
+      const voteCounts = {};
+      activeMovies.forEach(m => voteCounts[m.id] = 0);
+      Object.values(state.votes).forEach(mid => { if (mid in voteCounts) voteCounts[mid]++; });
+
+      const totalVotes = Object.values(voteCounts).reduce((a, b) => a + b, 0);
+      document.getElementById("totalVotesPill").textContent = `${totalVotes} total votes`;
+      const maxVotes = Math.max(...Object.values(voteCounts), 1);
+
+      const votesChart = document.getElementById("votesChart");
+      votesChart.innerHTML = activeMovies.map(m => {
+        const count = voteCounts[m.id] || 0;
+        const pct = totalVotes ? Math.round((count / totalVotes) * 100) : 0;
+        const widthPct = Math.max((count / maxVotes) * 100, count > 0 ? 12 : 4);
+        const isLeader = count > 0 && count === maxVotes;
+        return `
+          <div class="bar-row">
+            <div class="bar-label">
+              <span>${isLeader ? "🏆 " : ""}${escapeHtml(m.title)}</span>
+              <span>${count} votes (${pct}%)</span>
+            </div>
+            <div class="bar-track">
+              <div class="bar-fill ${isLeader ? "bar-green" : "bar-blue"}" style="width:${widthPct}%">${pct}%</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      // Graph 2: Student Suggestions Popularity Chart
+      const agg = getAggregatedSuggestions();
+      document.getElementById("totalSuggestionsPill").textContent = `${state.suggestions.length} responses`;
+      const maxSug = Math.max(...agg.map(x => x.count), 1);
+      const sugChart = document.getElementById("suggestionsChart");
+
+      sugChart.innerHTML = agg.length
+        ? agg.slice(0, 8).map((item, i) => {
+            const widthPct = Math.max((item.count / maxSug) * 100, 14);
+            return `
+              <div class="bar-row">
+                <div class="bar-label">
+                  <span>#${i + 1} ${escapeHtml(item.title)}</span>
+                  <span>${item.count} ${item.count === 1 ? "student" : "students"}</span>
+                </div>
+                <div class="bar-track">
+                  <div class="bar-fill ${i === 0 ? "bar-gold" : "bar-blue"}" style="width:${widthPct}%">${item.count}</div>
+                </div>
+              </div>
+            `;
+          }).join("")
+        : `<p style="font-size:0.84rem; color:var(--muted);">No student suggestions submitted yet.</p>`;
+
+      // Student Responses Table
+      const tbody = document.getElementById("responsesTableBody");
+      tbody.innerHTML = state.suggestions.length
+        ? state.suggestions.slice(0, 15).map(s => `
+            <tr>
+              <td><strong>${escapeHtml(s.title)}</strong></td>
+              <td>${escapeHtml(s.studentId)}</td>
+              <td>${escapeHtml(s.date)}</td>
+            </tr>
+          `).join("")
+        : `<tr><td colspan="3" style="color:var(--muted);">No responses recorded yet.</td></tr>`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, c => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[c]));
+    }
+    function escapeAttr(str) {
+      return escapeHtml(str).replace(/'/g, "\\'");
+    }
+
+    let toastTimer;
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove("show"), 3000);
+    }
+
+    // Initialize Website
+    renderAll();
+  </script>
+</body>
+</html>
